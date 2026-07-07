@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor TGBH / WBGT</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    
+    <div id="input-view" class="panel-tech">
+        
+        <div class="header-container">
+            <div class="thermometer">
+                <div class="thermometer-mercury"></div>
+            </div>
+            <div class="header-text">
+                <h1>Analizador Termodinámico TGBH</h1>
+                <p>Gestión de estrés térmico laboral (NTP-1189)</p>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div>
+                <div class="form-group">
+                    <label>🏭 Seleccione el Entorno de Trabajo:</label>
+                    <select id="entorno">
+                        <option value="cocina">Cocina Comercial / Residencial</option>
+                        <option value="mina">Mina Subterránea / Socavón</option>
+                        <option value="industria">Zona Industrial / Fábrica</option>
+                        <option value="construccion">Zona de Construcción</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>☀️ Exposición Solar:</label>
+                    <select id="sol" onchange="toggleTa()">
+                        <option value="sin_sol">Interior / Exterior sin sol directo</option>
+                        <option value="con_sol">Exterior con radiación solar directa</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>🕒 Régimen de Trabajo-Descanso (por hora):</label>
+                    <select id="ciclo">
+                        <option value="75-100">75% al 100% (Trabajo continuo sin pausa)</option>
+                        <option value="50-75">50% al 75% (Pausas breves)</option>
+                        <option value="25-50">25% al 50% (Trabajo intermitente)</option>
+                        <option value="0-25">0% al 25% (Descanso predominante)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <div class="form-group">
+                    <label>🌡️ Temp. Bulbo Húmedo (Tbh) [°C]:</label>
+                    <input type="number" id="tbh" step="0.1" placeholder="Mide la humedad y ventilación">
+                </div>
+                <div class="form-group">
+                    <label>🔥 Temp. de Globo (Tg) [°C]:</label>
+                    <input type="number" id="tg" step="0.1" placeholder="Mide el calor radiante">
+                </div>
+                <div class="form-group" id="ta-container" style="display: none;">
+                    <label>💨 Temp. Bulbo Seco (Ta) [°C]:</label>
+                    <input type="number" id="ta" step="0.1" placeholder="Temperatura ambiental del aire">
+                </div>
+                <div class="form-group">
+                    <label>💪 Carga Metabólica (Esfuerzo Físico):</label>
+                    <select id="carga">
+                        <option value="L">Ligera (Sentado, supervisión, cocina ligera)</option>
+                        <option value="M">Moderada (Caminar, limpieza, clavar)</option>
+                        <option value="P">Alta (Carga de materiales, pico y pala)</option>
+                        <option value="MP">Muy Alta (Esfuerzo extremo continuo)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-neon" onclick="iniciarProcesamiento()">Calcular Riesgo Térmico</button>
+    </div>
+
+    <div id="loader-view" class="panel-tech">
+        <div class="spinner"></div>
+        <h2>Procesando variables...</h2>
+        <p style="color: #94a3b8;">Evaluando límites permisibles...</p>
+    </div>
+
+    <div id="results-view" class="panel-tech">
+        <h2 style="text-align: center; color: var(--neon-blue); border-bottom: none;">Diagnóstico de Seguridad Ocupacional</h2>
+        
+        <div id="score-hud" class="score-hud">
+            <h3 id="estado-txt" style="margin:0;">ANALIZANDO...</h3>
+            <div id="tgbh-display" class="score-value">-- °C</div>
+            <p id="formula-usada" style="margin:0; color:#cbd5e1; font-size: 14px;"></p>
+        </div>
+
+        <div class="context-grid">
+            <div>
+                <img id="img-contexto" src="" alt="Contexto Laboral" class="context-image">
+            </div>
+            
+            <div class="context-text">
+                <h3>Contexto y Recomendaciones Clave</h3>
+                <p id="desc-riesgo" style="font-weight: 600; color: white; margin-top:0;"></p>
+                <ul id="lista-recomendaciones">
+                    </ul>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <h3 style="text-align: center; color: white; font-size: 16px;">Matriz Límite Referencial (NTP-1189)</h3>
+            <table id="insst-table">
+                <thead>
+                    <tr>
+                        <th rowspan="2">Trabajo</th>
+                        <th colspan="4" class="th-tlv">Valor Límite Máximo (Luz Roja)</th>
+                        <th colspan="4" class="th-na">Nivel de Acción (Luz Amarilla)</th>
+                    </tr>
+                    <tr>
+                        <th class="th-tlv">Ligera</th><th class="th-tlv">Moderada</th><th class="th-tlv">Alta</th><th class="th-tlv">Muy Alta</th>
+                        <th class="th-na">Ligera</th><th class="th-na">Moderada</th><th class="th-na">Alta</th><th class="th-na">Muy Alta</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr id="row-75-100">
+                        <td>75-100%</td>
+                        <td id="vl-75-100-L">31.0</td><td id="vl-75-100-M">28.0</td><td id="vl-75-100-P">-</td><td id="vl-75-100-MP">-</td>
+                        <td id="na-75-100-L">28.0</td><td id="na-75-100-M">25.0</td><td id="na-75-100-P">-</td><td id="na-75-100-MP">-</td>
+                    </tr>
+                    <tr id="row-50-75">
+                        <td>50-75%</td>
+                        <td id="vl-50-75-L">31.0</td><td id="vl-50-75-M">29.0</td><td id="vl-50-75-P">27.5</td><td id="vl-50-75-MP">-</td>
+                        <td id="na-50-75-L">28.5</td><td id="na-50-75-M">26.0</td><td id="na-50-75-P">24.0</td><td id="na-50-75-MP">-</td>
+                    </tr>
+                    <tr id="row-25-50">
+                        <td>25-50%</td>
+                        <td id="vl-25-50-L">32.0</td><td id="vl-25-50-M">30.0</td><td id="vl-25-50-P">29.0</td><td id="vl-25-50-MP">28.0</td>
+                        <td id="na-25-50-L">29.5</td><td id="na-25-50-M">27.0</td><td id="na-25-50-P">25.5</td><td id="na-25-50-MP">24.5</td>
+                    </tr>
+                    <tr id="row-0-25">
+                        <td>0-25%</td>
+                        <td id="vl-0-25-L">32.5</td><td id="vl-0-25-M">31.5</td><td id="vl-0-25-P">30.5</td><td id="vl-0-25-MP">30.5</td>
+                        <td id="na-0-25-L">30.0</td><td id="na-0-25-M">29.0</td><td id="na-0-25-P">28.0</td><td id="na-0-25-MP">27.0</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <button class="btn-neon" style="background: transparent; border: 1px solid var(--neon-blue); color: var(--neon-blue);" onclick="volverAlInicio()">← Evaluar otra área</button>
+    </div>
+
+</div>
+
+<script>
+    // Base de datos de imágenes e información de altísima calidad por entorno
+    const dataContextual = {
+        cocina: {
+            img: "andres.jpeg",
+            desc: "Ambiente con alta carga radiante focalizada (hornos) y vapor constante que anula la evaporación del sudor.",
+            recs: [
+                "Activar extractores y campanas al máximo para eliminar el vapor atrapado.",
+                "Ubicar las mesas de picado/preparación lejos de la radiación directa del horno.",
+                "Implementar pausas de 5 minutos en zonas ventiladas (comedor o patio exterior).",
+                "Uso obligatorio de uniformes 100% algodón, prohibiendo telas sintéticas que asfixian la piel."
+            ]
+        },
+        mina: {
+            img: "https://mineriaenergia.com/wp-content/uploads/2026/03/MINERIAILEGAL.jpg",
+            desc: "Entorno subterráneo confinado: nula ventilación natural, calor de maquinaria y humedad extrema por filtraciones.",
+            recs: [
+                "Instalar mangas de ventilación mecánica forzada en todos los frentes ciegos.",
+                "Rotación estricta del personal en tareas pesadas (uso de martillos hidráulicos).",
+                "Proveer estaciones con agua fresca y sales de rehidratación (electrolitos) en cada galería.",
+                "Uso de ropa interior técnica transpirable debajo de los EPP de alta visibilidad."
+            ]
+        },
+        industria: {
+            img: "https://proactivo.com.pe/wp-content/uploads/2015/01/zona-industrial.jpg",
+            desc: "Naves cerradas que atrapan el calor generado por la fricción de máquinas y motores pesados.",
+            recs: [
+                "Instalar pantallas térmicas de aislamiento físico alrededor de calderos y motores.",
+                "Implementar 'Spot Cooling' (ventiladores industriales apuntando directo a los operarios fijos).",
+                "Programar labores de mantenimiento pesado exclusivamente en turnos nocturnos.",
+                "Colocar alarmas visuales si el termómetro ambiental cruza la barrera de seguridad."
+            ]
+        },
+        construccion: {
+            img: "https://elcomercio.pe/resizer/v2/TZC3QT4UPJHC5ODMDS5JG2IFBA.webp?auth=cba75735022530cf2a89b57faa96b91f3fa9b30e57999f30da7315b5e60a48ba&width=931&height=680&quality=75&smart=true",
+            desc: "Exposición crítica: La radiación ultravioleta del sol se suma directamente al esfuerzo de cargar materiales.",
+            recs: [
+                "Reprogramar tareas pesadas (vaciado de techos, zanjas) para antes de las 10:00 AM.",
+                "Instalar toldos o carpas temporales para asegurar sombra durante los tiempos de descanso.",
+                "Uso obligatorio de bloqueador solar y cascos con cortina posterior (tipo legionario).",
+                "Establecer protocolo de hidratación obligatoria cada 20 minutos, incluso si el obrero no siente sed."
+            ]
+        }
+    };
+
+    const limites = {
+        "75-100": { VL: { L: 31.0, M: 28.0, P: null, MP: null }, NA: { L: 28.0, M: 25.0, P: null, MP: null } },
+        "50-75": { VL: { L: 31.0, M: 29.0, P: 27.5, MP: null }, NA: { L: 28.5, M: 26.0, P: 24.0, MP: null } },
+        "25-50": { VL: { L: 32.0, M: 30.0, P: 29.0, MP: 28.0 }, NA: { L: 29.5, M: 27.0, P: 25.5, MP: 24.5 } },
+        "0-25": { VL: { L: 32.5, M: 31.5, P: 30.5, MP: 30.5 }, NA: { L: 30.0, M: 29.0, P: 28.0, MP: 27.0 } }
+    };
+
+    function toggleTa() {
+        const sol = document.getElementById('sol').value;
+        document.getElementById('ta-container').style.display = (sol === 'con_sol') ? 'block' : 'none';
+    }
+
+    function iniciarProcesamiento() {
+        const tbh = parseFloat(document.getElementById('tbh').value);
+        const tg = parseFloat(document.getElementById('tg').value);
+        
+        if (isNaN(tbh) || isNaN(tg)) {
+            alert("⚠️ Por favor, ingrese los valores térmicos para iniciar.");
+            return;
+        }
+
+        document.getElementById('input-view').style.display = 'none';
+        document.getElementById('loader-view').style.display = 'block';
+
+        // Simula proceso de 2 segundos
+        setTimeout(() => {
+            document.getElementById('loader-view').style.display = 'none';
+            calcularYMostrar();
+        }, 2000);
+    }
+
+    function calcularYMostrar() {
+        document.getElementById('results-view').style.display = 'block';
+
+        const ent = document.getElementById('entorno').value;
+        const sol = document.getElementById('sol').value;
+        const tbh = parseFloat(document.getElementById('tbh').value);
+        const tg = parseFloat(document.getElementById('tg').value);
+        const ta = parseFloat(document.getElementById('ta').value) || 0;
+        const carga = document.getElementById('carga').value;
+        const ciclo = document.getElementById('ciclo').value;
+
+        // 1. Cálculo Matemático
+        let tgbh = (sol === 'sin_sol') ? (0.7 * tbh) + (0.3 * tg) : (0.7 * tbh) + (0.2 * tg) + (0.1 * ta);
+        tgbh = parseFloat(tgbh.toFixed(2));
+        document.getElementById('tgbh-display').innerText = tgbh + " °C";
+        document.getElementById('formula-usada').innerText = (sol === 'sin_sol') ? "Calculado vía: TGBH = 0.7(Tbh) + 0.3(Tg)" : "Calculado vía: TGBH = 0.7(Tbh) + 0.2(Tg) + 0.1(Ta)";
+
+        // 2. Evaluador (Semáforo)
+        const VL = limites[ciclo].VL[carga];
+        const NA = limites[ciclo].NA[carga];
+        const hud = document.getElementById('score-hud');
+        const hudTxt = document.getElementById('estado-txt');
+
+        let isCritico = false;
+
+        if (VL === null) {
+            hud.style.borderColor = "var(--danger)"; hud.style.color = "var(--danger)";
+            hudTxt.innerText = "🛑 TRABAJO PROHIBIDO (FUERA DE TABLA)";
+            isCritico = true;
+        } else if (tgbh > VL) {
+            hud.style.borderColor = "var(--danger)"; hud.style.color = "var(--danger)";
+            hudTxt.innerText = "🚨 PELIGRO: LÍMITE (TLV) SUPERADO";
+            isCritico = true;
+        } else if (tgbh > NA && tgbh <= VL) {
+            hud.style.borderColor = "var(--warning)"; hud.style.color = "var(--warning)";
+            hudTxt.innerText = "⚠️ PRECAUCIÓN: NIVEL DE ACCIÓN ACTIVADO";
+        } else {
+            hud.style.borderColor = "var(--success)"; hud.style.color = "var(--success)";
+            hudTxt.innerText = "✅ ZONA SEGURA: PARÁMETROS NORMALES";
+        }
+
+        // 3. Inyectar Imagen y Textos "Al costadito"
+        document.getElementById('img-contexto').src = dataContextual[ent].img;
+        document.getElementById('desc-riesgo').innerText = dataContextual[ent].desc;
+        
+        let ulHtml = "";
+        dataContextual[ent].recs.forEach(rec => {
+            ulHtml += `<li>${rec}</li>`;
+        });
+        
+        if (isCritico) {
+            ulHtml = `<li style="color:var(--danger); font-weight:bold;">ACCIÓN INMEDIATA: Detener las labores y aumentar drásticamente los tiempos de descanso.</li>` + ulHtml;
+        }
+        document.getElementById('lista-recomendaciones').innerHTML = ulHtml;
+
+        // 4. Resaltado de Tabla
+        document.querySelectorAll('td').forEach(td => td.classList.remove('cell-highlight-tlv', 'cell-highlight-na'));
+        if (VL !== null) {
+            const tdVL = document.getElementById(`vl-${ciclo}-${carga}`);
+            const tdNA = document.getElementById(`na-${ciclo}-${carga}`);
+            if (tdVL) tdVL.classList.add('cell-highlight-tlv');
+            if (tdNA) tdNA.classList.add('cell-highlight-na');
+        }
+    }
+
+    function volverAlInicio() {
+        document.getElementById('results-view').style.display = 'none';
+        document.getElementById('input-view').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
